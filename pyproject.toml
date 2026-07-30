@@ -1,0 +1,17 @@
+[project]
+name = "dagster-roster"
+version = "0.1.0"
+description = "Roster adds authentication and user management to Dagster OSS, with a built-in UI for managing who has access."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "starlette>=0.37",
+    "dagster-webserver>=1.7",
+    "graphene>=3.3",
+]
+
+[project.urls]
+Source = "https://github.com/your-org/dagster-roster"
+
+[tool.setuptools.packages.find]
+include = ["dagster_roster*"]
