@@ -1,91 +1,65 @@
-# Dagster Roster Private Library
+# Dagster Roster
 
-## Overview
+Session-based authentication, user management, and a Google-style account-switcher UI for **Dagster OSS**.
 
-`dagster-roster` adds a lightweight authentication and admin UI layer to **Dagster OSS**.  It provides:
-- Simple user model (`User`) with optional admin flag.
-- In‑memory user store (easy to swap for a database).
-- Password hashing utilities.
-- Admin helpers to list, delete, and promote users.
+## Features
 
-> **Note:** This is a **private** package intended for internal deployments.  Publish it to your internal PyPI or include it as a git submodule.
+- **Login page** with floating-label inputs and shake-on-error UX.
+- **Session auth** via `starlette.SessionMiddleware` — blocks anonymous access.
+- **Sidebar injection** — Users, Roles, Audit Log nav items + avatar with popup menu (User settings, Sign out).
+- **Collapsed sidebar support** — icons stay centred when the sidebar narrows.
+- **GraphQL API** — user CRUD queries/mutations via `graphene`.
+- **In-memory user store** — easy to swap for a database.
+- **Demo credentials**: `admin`/`admin` (admin), `alice`/`super-secret`, `bob`/`hunter2`.
 
-## Installation
-
-```bash
-# Example: install from a private index
-pip install dagster-roster==0.1.0 \
-    --extra-index-url https://pypi.mycompany.com/simple
-```
-
-If you prefer a local install during development:
+## Quick Start
 
 ```bash
 git clone https://github.com/your-org/dagster-roster.git
 cd dagster-roster
 python -m venv .venv
-. .venv/Scripts/activate   # on Windows
+. .venv/Scripts/activate
 pip install -e .
+python dagster_integration_demo.py
 ```
 
-## Quick Start
+Open http://localhost:3333 — you'll be redirected to the login page.
+
+## Usage
+
+### Embed in your Dagster app
 
 ```python
-from dagster_roster.auth import add_user, authenticate_user
-from dagster_roster.admin import list_users, promote_to_admin
+from dagster_roster.integration import create_roster_app
 
-# Create users (in‑memory store)
-alice = add_user("alice", "super-secret", is_admin=False)
-bob   = add_user("bob",   "hunter2",    is_admin=True)
-
-# Authenticate
-user = authenticate_user("alice", "super-secret")
-print(f"Authenticated: {user.username}" if user else "Failed")
-
-# Admin utilities
-print("All users:", list_users())
-promote_to_admin(alice.id)
-print("After promotion:", list_users())
+# Pass your Dagster WorkspaceProcessContext
+app = create_roster_app(workspace_process_context)
 ```
 
-## API Reference
+`create_roster_app` returns a Starlette `Router` with:
+- `/login`, `/logout` routes
+- Session middleware
+- Custom GraphQL schema with user mutations/queries
+- Injected sidebar UI (Users, Roles, Audit Log, avatar)
 
-| Module | Exported symbols | Description |
-|--------|------------------|-------------|
-| `dagster_roster.models` | `User` | Dataclass representing a user. |
-| `dagster_roster.auth` | `add_user`, `authenticate_user`, `hash_password`, `verify_password` | Core authentication helpers and the in‑memory store (`_user_store`). |
-| `dagster_roster.admin` | `list_users`, `delete_user`, `promote_to_admin` | Admin‑level operations on the user store. |
-
-### Version
-
-```python
-import dagster_roster
-print(dagster_roster.__version__)  # => "0.1.0"
-```
-
-## Development & Testing
+### Standalone demo
 
 ```bash
-# Run the test suite (requires pytest)
-pytest $(git rev-parse --show-toplevel)/tests
+python dagster_integration_demo.py
 ```
 
-The test suite covers:
-- User creation & password hashing.
-- Authentication success/failure.
-- Admin utilities (list, delete, promote).
+## Modules
 
-## Contributing
+| Module | Exports | Purpose |
+|--------|---------|---------|
+| `dagster_roster.integration` | `create_roster_app`, `RosterDagsterWebserver` | Server integration, routes, sidebar injection, login/logout UI |
+| `dagster_roster.graphql` | `build_roster_schema` | GraphQL schema (list/add/delete/promote users) |
+| `dagster_roster.auth` | `add_user`, `authenticate_user`, `hash_password`, `verify_password` | Auth primitives + in-memory store |
+| `dagster_roster.admin` | `list_users`, `delete_user`, `promote_to_admin` | Admin helpers |
+| `dagster_roster.models` | `User` | User dataclass |
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Run the tests locally.
-4. Open a Pull Request.
+## Testing
 
-## License
-
-MIT – see `LICENSE` for details.
-
----
-
-*Built with ❤️ by the Dagster community.*
+```bash
+pytest tests/
+```
